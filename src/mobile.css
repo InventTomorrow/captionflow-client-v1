@@ -1,0 +1,176 @@
+/* =====================================================================
+   Phone layout (loaded last, after theme-minimal.css).
+
+   Everything here is inside a max-width media query, so desktop is
+   untouched. Rules are `html`-prefixed to win over theme-minimal.css.
+   ===================================================================== */
+
+/* ---------- Caption editor (EditorPage) ---------- */
+
+/* Phones and tablets (the editor stacks below 1100px): flatten the editor so
+   its parts can be re-ordered — video first, then the tools, then the phrase
+   list, then the timeline. (Stacked, the tools used to come first and push
+   the video below the fold.) */
+@media (max-width: 1100px) {
+  html .shell-editor .studio-main,
+  html .shell-editor .studio-main-top { display: contents; }
+  html .shell-editor .studio-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  html .shell-editor .studio-body > * { min-width: 0; }
+  html .shell-editor .clip-project-strip { order: 0; }
+  html .shell-editor .studio-stage { order: 1; min-width: 0; }
+  html .shell-editor .studio-drawer { order: 2; }
+  html .shell-editor .phrases-panel { order: 3; }
+  html .shell-editor .studio-timeline { order: 4; }
+  /* flex:1 made the canvas ignore its height once stacked. */
+  html .shell-editor .stage-canvas { flex: 0 0 auto; height: min(46vh, 560px); }
+
+  /* Template cards: a grid instead of one full-width card per row. */
+  html .shell-editor .templates-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  /* Top bar: icon-only Create / Projects / SRT so Export stays on screen.
+     font-size 0 hides the label visually but keeps it as the accessible name. */
+  html .shell-editor .topbar { gap: 0.4rem; padding-inline: 0.6rem; }
+  html .shell-editor .topbar-divider { display: none; }
+  html .shell-editor .topbar-upload-btn,
+  html .shell-editor .topbar-editor-actions .btn.ghost {
+    font-size: 0;
+    gap: 0;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  html .shell-editor .topbar-editor-actions { gap: 0.4rem; }
+  html .shell-editor .topbar-editor-actions .btn.export { height: 40px; padding-inline: 0.85rem; }
+
+  /* The preview: a compact frame that stays in view while you edit below it. */
+  html .shell-editor .studio-body { gap: 0.6rem; padding: 0.5rem; }
+  html .shell-editor .studio-stage { padding: 0.5rem; gap: 0.4rem; }
+  html .shell-editor .stage-canvas { height: min(30vh, 280px); min-height: 180px; }
+
+  /* Player controls: wrap onto two rows instead of running off-screen
+     (desktop uses a 3-column grid). */
+  html .shell-editor .player-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+    column-gap: 0.5rem;
+    min-width: 0;
+  }
+  html .shell-editor .player-controls .player-group:not(.transport) {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  html .shell-editor .player-controls .volume { display: none; }
+  html .shell-editor .player-controls .aspect-select { min-width: 0; max-width: 60%; }
+  html .shell-editor .player-btn { min-width: 36px; min-height: 36px; }
+  html .shell-editor .scrubber { width: 100%; min-width: 0; }
+
+  /* Tool drawer: full width, its own scroll area. */
+  html .shell-editor .studio-drawer.is-open { height: min(520px, 62vh); }
+  html .shell-editor .rail-item { min-width: 60px; }
+  html .shell-editor .rail-account { display: none; }
+
+  html .shell-editor .phrases-panel { max-height: 420px; }
+  html .shell-editor .studio-timeline { min-width: 0; }
+  html .shell-editor .timeline-hint { font-size: 0.72rem; }
+}
+
+/* Keep the preview pinned on tall phones only; on a sideways phone it would
+   cover everything below it. */
+@media (max-width: 760px) and (min-height: 600px) {
+  html .shell-editor .studio-stage {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.8);
+  }
+}
+
+/* ---------- Admin ---------- */
+@media (max-width: 860px) {
+  /* Sidebar becomes a compact header: brand, one swipeable row of links,
+     and the account row. It used to take half the screen. */
+  html .admin-sidebar { padding: 0.75rem 0.75rem 0.6rem; gap: 0.6rem; }
+  html .admin-sidebar-brand { margin-bottom: 0; }
+  html .admin-brand-logo { max-height: 40px; width: auto; }
+  html .admin-nav {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.25rem;
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  html .admin-nav::-webkit-scrollbar { display: none; }
+  html .admin-nav a { flex: 0 0 auto; white-space: nowrap; min-height: 40px; display: inline-flex; align-items: center; gap: 0.45rem; }
+  html .admin-sidebar-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding-top: 0.6rem;
+  }
+  html .admin-account-profile { flex: 1 1 auto; margin-bottom: 0; }
+  html .admin-sidebar-footer .btn { flex: 0 0 auto; min-height: 36px; padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+
+  html .admin-topbar { padding: 0.6rem 0.75rem; }
+  html .admin-content { padding: 1rem 0.75rem 2rem; }
+
+  /* Tables scroll sideways inside their card instead of squeezing every
+     column into two-line cells. */
+  html .admin-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  html .admin-table { min-width: 640px; }
+  html .admin-table :is(th, td) { white-space: nowrap; }
+
+  html .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+}
+
+/* ---------- Short Clips ---------- */
+@media (max-width: 700px) {
+  /* Clip run progress (ClipProcessing): the same compact stacked stepper the
+     create wizard uses, instead of a row that ran off-screen. */
+  html .clip-processing .creation-steps { justify-content: space-between; margin: 0 0 14px; }
+  html .clip-processing .creation-steps li { flex: 1; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 10px; white-space: normal; }
+  html .clip-processing .creation-steps li:not(:last-child)::after { display: none; }
+}
+
+@media (max-width: 560px) {
+  /* Clip page render dock: quality picker on its own row, the action buttons
+     sharing the full width below it, so labels stay on one line. */
+  html .clip-render-dock { padding-inline: 0.75rem; }
+  html .clip-editor .clip-render-row { flex-direction: column; align-items: stretch; }
+  html .clip-render-buttons { display: flex; flex-wrap: nowrap; margin-left: 0; width: 100%; }
+  html .clip-render-buttons .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+  html .clip-render-buttons .btn.primary { min-width: 0; }
+
+  /* Frame layouts: three tiles per row instead of two and a lone third.
+     The canvas has a fixed inline size, so scale it to the tile. */
+  html .frame-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html .frame-card { min-width: 0; }
+  html .frame-card-canvas { width: 100% !important; height: auto !important; aspect-ratio: 9 / 16; }
+}
+
+@media (max-width: 860px) {
+  /* Admin: page-title row and trial card stack their button under the text
+     instead of squeezing it into a 2–3 line label. */
+  html .admin-page-head { flex-wrap: wrap; gap: 0.75rem; }
+  html .admin-page-head .btn,
+  html .admin-trial-card .btn { white-space: nowrap; }
+  html .admin-trial-card { flex-wrap: wrap; }
+  /* Row actions side by side, not stacked. */
+  html .admin-table td.admin-actions { flex-wrap: nowrap; }
+}

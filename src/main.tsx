@@ -10,6 +10,7 @@ import './index.css';
 import './clips.css';
 // The landing page's minimal look across the app (loaded last on purpose).
 import './theme-minimal.css';
+import './mobile.css';
 
 /** App-wide icon look: Phosphor duotone (soft fill + crisp outline), 24px unless a component says otherwise. */
 const ICONS = { weight: 'duotone', size: 24 } as const;
