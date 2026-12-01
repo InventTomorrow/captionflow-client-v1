@@ -13,6 +13,7 @@ import {
   CaretLeft,
   CircleHalfTilt,
   ClosedCaptioning,
+  CornersIn,
   CornersOut,
   FilmStrip,
   MusicNotes,
@@ -636,6 +637,9 @@ export function EditorPage() {
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(1);
   const [rate, setRate] = useState(1);
+  /** Fullscreen state: 'native' = the browser's Fullscreen API, 'page' = our
+   *  fixed full-window view (iPhone Safari can't fullscreen a page element). */
+  const [fullscreen, setFullscreen] = useState<'native' | 'page' | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const videoWrapRef = useRef<HTMLDivElement>(null);
   // Time-readouts driven by direct DOM writes from the rAF loop (no re-render).
@@ -1538,11 +1542,60 @@ export function EditorPage() {
   }, []);
 
   const toggleFullscreen = useCallback(() => {
-    const el = stageRef.current;
+    const el = stageRef.current as (HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void }) | null;
     if (!el) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void el.requestFullscreen();
+    const doc = document as Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
+    if (fullscreen === 'page') {
+      setFullscreen(null);
+      return;
+    }
+    if (document.fullscreenElement ?? doc.webkitFullscreenElement) {
+      const exit = document.exitFullscreen ?? doc.webkitExitFullscreen;
+      void Promise.resolve(exit?.call(document)).catch(() => {});
+      return;
+    }
+    const request = el.requestFullscreen ?? el.webkitRequestFullscreen;
+    // No API (iPhone) or refused (in-app browsers): fill the window ourselves.
+    if (!request) {
+      setFullscreen('page');
+      return;
+    }
+    try {
+      void Promise.resolve(request.call(el)).catch(() => setFullscreen('page'));
+    } catch {
+      setFullscreen('page');
+    }
+  }, [fullscreen]);
+
+  // Track native fullscreen (Esc / the system back gesture leave it too).
+  useEffect(() => {
+    const doc = document as Document & { webkitFullscreenElement?: Element | null };
+    const sync = () => {
+      const on = !!(document.fullscreenElement ?? doc.webkitFullscreenElement);
+      setFullscreen((f) => (on ? 'native' : f === 'native' ? null : f));
+    };
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('webkitfullscreenchange', sync);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      document.removeEventListener('webkitfullscreenchange', sync);
+    };
   }, []);
+
+  // The page-filling view: Escape leaves it, and the page behind must not scroll.
+  useEffect(() => {
+    if (fullscreen !== 'page') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFullscreen(null);
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [fullscreen]);
 
   // Spacebar play/pause (ignored while typing)
   useEffect(() => {
@@ -2967,7 +3020,7 @@ export function EditorPage() {
           </div>
         )}
         <div className="studio-main-top">
-        <main className="studio-stage" ref={stageRef}>
+        <main className={`studio-stage${fullscreen ? ' is-fullscreen' : ''}${fullscreen === 'page' ? ' is-page-fullscreen' : ''}`} ref={stageRef}>
           <div className="stage-canvas" ref={stageCanvasRef}>
           <div
             className="video-wrap"
@@ -3128,6 +3181,10 @@ export function EditorPage() {
               )}
             </div>
           </div>
+          {/* Phones: the selected caption's size/apply bar floats here, across
+              the full stage width, instead of over the small video frame that
+              clipped it (see ChunkSizeToolbar). */}
+          <div className="chunk-bar-slot" />
           </div>
 
           <div className="player-bar">
@@ -3215,8 +3272,15 @@ export function EditorPage() {
                   value={muted ? 0 : volume}
                   onChange={(e) => changeVolume(Number(e.target.value))}
                 />
-                <button type="button" className="player-btn" title="Fullscreen" onClick={toggleFullscreen}>
-                  <CornersOut size={18} aria-hidden="true" />
+                <button
+                  type="button"
+                  className="player-btn"
+                  title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                  aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                  aria-pressed={!!fullscreen}
+                  onClick={toggleFullscreen}
+                >
+                  {fullscreen ? <CornersIn size={18} aria-hidden="true" /> : <CornersOut size={18} aria-hidden="true" />}
                 </button>
               </div>
             </div>

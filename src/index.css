@@ -5964,6 +5964,29 @@ legend {
   background: #000;
 }
 
+/* Fullscreen where the browser can't fullscreen an element (iPhone Safari,
+   some in-app browsers): the stage fills the window instead. */
+html .studio-stage.is-page-fullscreen.is-page-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: auto;
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+    max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  background: #000;
+  box-shadow: none;
+}
+html .studio-stage.is-page-fullscreen.is-page-fullscreen .stage-canvas { flex: 1 1 auto; height: auto; min-height: 0; }
+
+/* The phone-only caption size bar slot under the video (see ChunkSizeToolbar). */
+.chunk-bar-slot:empty { display: none; }
+.chunk-size-apply-short { display: none; }
+
 .caption-overlay {
   position: absolute;
   /* Placement (top/left/%) is always set inline from offsetX/offsetY —

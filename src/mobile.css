@@ -87,6 +87,44 @@
   html .shell-editor .timeline-hint { font-size: 0.72rem; }
 }
 
+/* Selected caption's size / apply bar: floats across the full stage width,
+   on the half of the video the caption is not in (it sat over the small video
+   frame, which cut off "Apply to this chunk"). Floating, not in the page
+   flow, so the controls below never jump when it opens or closes. */
+@media (max-width: 760px) {
+  html .shell-editor .stage-canvas { position: relative; }
+  html .chunk-bar-slot { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 30; }
+  html .chunk-bar-slot.is-top { top: 6px; bottom: auto; }
+  html .chunk-bar-slot > .chunk-size-bar.chunk-size-bar {
+    position: static;
+    inset: auto;
+    transform: none;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    gap: 8px;
+    padding: 8px;
+  }
+  html .chunk-bar-slot .chunk-size-slider { flex: 1 1 auto; min-width: 0; }
+  html .chunk-bar-slot .chunk-size-slider input[type='range'] { flex: 1 1 auto; width: auto; min-width: 0; }
+  html .chunk-bar-slot :is(.chunk-size-icon, .chunk-size-apply) { min-height: 40px; }
+  html .chunk-bar-slot .chunk-size-icon { width: 40px; height: 40px; flex: 0 0 auto; }
+  html .chunk-bar-slot .chunk-size-apply { flex: 1 1 0; min-width: 0; }
+  html .chunk-bar-slot .chunk-size-apply-long { display: none; }
+  html .chunk-bar-slot .chunk-size-apply-short { display: inline; }
+  html .chunk-bar-slot .chunk-size-scope::before {
+    content: 'Apply to';
+    flex: 0 0 auto;
+    color: #a2aab0;
+    font-size: 11px;
+    padding-left: 4px;
+  }
+
+  /* Fullscreen: the video takes all the height the controls leave. */
+  html .shell-editor .studio-stage:fullscreen { position: static; padding: 0.5rem; box-shadow: none; }
+  html .shell-editor .studio-stage.is-fullscreen .stage-canvas { flex: 1 1 auto; height: auto; min-height: 0; }
+}
+
 /* Keep the preview pinned on tall phones only; on a sideways phone it would
    cover everything below it. */
 @media (max-width: 760px) and (min-height: 600px) {
