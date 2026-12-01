@@ -1373,6 +1373,8 @@ export interface BuildArgs {
   baseColor: string;
   /** Indices of words the emphasis agent marked 'hero'. */
   heroWords: Set<number>;
+  /** The user's own colour per word (same indices as `words`), or null. */
+  wordColors: Array<string | null>;
   /** frameHeight / frameWidth. */
   aspect: number;
   /** User knobs (style.kinetic) with defaults filled in. */
@@ -1436,9 +1438,10 @@ function colorWithAlpha(color: string, alpha: number): string {
 
 /**
  * The lead-in's colour. While its source colour is still the preset one it is
- * the design's own tint; after the user picks another colour it follows that
- * colour — half-way to white for an accent tint, as-is for the base — at the
- * design's opacity, so a re-coloured card never keeps a lead-in of the old hue.
+ * the design's own soft tint; once the user picks another colour the lead-in
+ * is painted in exactly that colour. (It used to be mixed half-way to white at
+ * the design's opacity, which turned a dark pick into a grey the user could
+ * not change.)
  */
 function livingLeadColor(v: LivingVariant, accentColor: string, baseColor: string): string {
   const fromAccent = v.lead.tint === 'accent';
@@ -1446,8 +1449,7 @@ function livingLeadColor(v: LivingVariant, accentColor: string, baseColor: strin
   const preset = parseHexColor(fromAccent ? v.accent : v.base);
   const rgb = parseHexColor(source);
   if (!rgb || !preset || rgb.every((c, i) => c === preset[i])) return v.lead.color;
-  const k = fromAccent ? 0.5 : 0;
-  return `rgba(${rgb.map((c) => Math.round(c + (255 - c) * k)).join(',')},${v.lead.alpha})`;
+  return colorWithAlpha(source, 1);
 }
 
 /**
@@ -1481,7 +1483,7 @@ function livingInsideLook(label: string, v: LivingVariant): KineticTemplateDef {
     exitInside: true,
     safeArea: LI_SAFE_AREA,
 
-    build({ words, metricsFor, accentColor, baseColor, aspect }) {
+    build({ words, metricsFor, accentColor, baseColor, wordColors, aspect }) {
       const split = splitLivingWords(words);
 
       interface Row {
@@ -1494,6 +1496,8 @@ function livingInsideLook(label: string, v: LivingVariant): KineticTemplateDef {
         fill: string;
         /** Glow colour (opaque; the rings set the opacity) or stroke colour. */
         second: string;
+        /** Per word: the user's own colour (fill + glow/stroke), else null. */
+        own: Array<{ fill: string; second: string } | null>;
         /** CSS width of the text: letter-spacing follows every character, the last included. */
         width: number;
         /** Justified rows: extra width per word gap. */
@@ -1507,9 +1511,17 @@ function livingInsideLook(label: string, v: LivingVariant): KineticTemplateDef {
         spec.glow ? colorWithAlpha(color, 1) : spec.strokePx ? colorWithAlpha(color, spec.strokeAlpha ?? 1) : '#000000';
 
       const rows: Row[] = [];
+      // Rows take the caption's words in order, so a row's first word is the
+      // running count — that maps each row word back to its wordColors entry.
+      let firstWord = 0;
       const addRow = (slot: number, rowWords: string[], fill: string, source: string) => {
         if (!rowWords.length) return;
         const spec = rowSpec(slot);
+        const own = rowWords.map((_, wi) => {
+          const c = wordColors[firstWord + wi];
+          return c ? { fill: colorWithAlpha(c, 1), second: secondColor(spec, c) } : null;
+        });
+        firstWord += rowWords.length;
         rows.push({
           slot,
           spec,
@@ -1518,6 +1530,7 @@ function livingInsideLook(label: string, v: LivingVariant): KineticTemplateDef {
           size: design(spec.px),
           fill,
           second: secondColor(spec, source),
+          own,
           width: 0,
           extraSpace: 0,
           x0: 0,
@@ -1649,11 +1662,11 @@ function livingInsideLook(label: string, v: LivingVariant): KineticTemplateDef {
                 ascent: glyphV.ascent,
                 descent: glyphV.descent,
                 face: r.spec.face,
-                color: r.fill,
+                color: r.own[wi]?.fill ?? r.fill,
                 wordIndex: wi,
                 letterIndex: glyph,
                 slot: r.slot,
-                shadowColor: r.second,
+                shadowColor: r.own[wi]?.second ?? r.second,
                 ...entryFor(r.slot, glyph),
               }),
             );
@@ -2525,6 +2538,9 @@ export interface KineticCaptionInput {
   text: string;
   /** Per-word roles aligned with text.split(/\s+/); 'hero' drives the accent. */
   emphasis?: Array<string | undefined>;
+  /** Per-word colours (word dock → Color) aligned with text.split(/\s+/);
+   *  empty = the row's colour. Only the Living Inside It looks read them. */
+  wordColors?: Array<string | null | undefined>;
   /**
    * Whole-chunk position override (% of canvas, centre anchor) — the same
    * Caption.offsetX/offsetY the DOM templates use, so dragging a kinetic
@@ -2645,6 +2661,7 @@ export function buildKineticComposition({
           accentColor,
           baseColor,
           heroWords,
+          wordColors: rawWords.map((_, wi) => c.wordColors?.[wi] || null),
           aspect,
           params: resolvedParams,
         })

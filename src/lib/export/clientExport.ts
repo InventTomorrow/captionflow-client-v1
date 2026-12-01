@@ -213,6 +213,7 @@ export function buildKineticOverlay(captions: Caption[], style: ExportStyle): Ki
     end: c.end,
     text: c.text,
     emphasis: c.emphasis,
+    wordColors: c.wordStyles?.map((w) => w?.color ?? null),
     offsetX: c.offsetX,
     offsetY: c.offsetY,
     sizeScale: c.sizeScale,

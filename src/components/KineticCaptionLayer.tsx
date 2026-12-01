@@ -252,6 +252,7 @@ export default function KineticCaptionLayer({
         end: c.end,
         text: c.text,
         emphasis: c.emphasis,
+        wordColors: c.wordStyles?.map((w) => w?.color ?? null),
         offsetX: edit && pendingPos ? pendingPos.offsetX : c.offsetX,
         offsetY: edit && pendingPos ? pendingPos.offsetY : c.offsetY,
         sizeScale: edit && pendingScale != null ? pendingScale : c.sizeScale,
